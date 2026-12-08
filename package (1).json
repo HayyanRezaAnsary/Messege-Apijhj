@@ -1,0 +1,12 @@
+{
+  "name": "messege-api",
+  "version": "3.5.1",
+  "private": true,
+  "description": "Messege Api — link your WhatsApp with a QR code or add your own SMS provider; send, batch and auto-reply. Admin panel included.",
+  "main": "server.js",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.js" },
+  "dependencies": {
+    "@whiskeysockets/baileys": "latest"
+  }
+}

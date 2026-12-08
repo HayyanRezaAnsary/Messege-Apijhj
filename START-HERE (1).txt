@@ -1,0 +1,83 @@
+MESSEGE API 3.5.1 - START HERE  (flat files, no folders)
+========================================================
+FILES YOU GOT (all loose files - nothing to unzip):
+  server.js          the whole site      <- REQUIRED, must be in the TOP LEVEL of your GitHub repo
+  package.json       dependencies        <- REQUIRED, must be in the TOP LEVEL of your GitHub repo
+  oracle-setup.sh    optional: one-command installer for a free always-on Oracle server (Option B below)
+  START-HERE.txt     this guide (no need to upload it to GitHub)
+
+-----------------------------------------------------------------
+PART 1 - PUT THE FILES ON GITHUB  (files only, no folders)
+-----------------------------------------------------------------
+Why it failed before: the files were inside a folder, so server.js and package.json were not at the top of the
+repo and Render could not find them. Now there are no folders.
+
+  1. Open your repo on github.com.
+  2. Click  "Add file"  ->  "Upload files".
+  3. Drag ONLY these two files in (select the files, not a folder):   server.js    package.json
+     They replace your old ones. (If you see a folder named messege-api-auth or messege-api in the repo,
+     delete it: open it -> "..." menu -> Delete directory -> Commit.)
+  4. Scroll down and click  "Commit changes".
+  5. Check: on the repo's main page you should see  server.js  and  package.json  listed directly,
+     NOT inside a folder. That is all Render needs.
+
+-----------------------------------------------------------------
+PART 2 - RENDER SETTINGS (so the deploy succeeds)
+-----------------------------------------------------------------
+Render -> your service -> Settings:
+  Language / Runtime:   Node
+  Root Directory:       (leave EMPTY)
+  Build Command:        npm install
+  Start Command:        node server.js
+Render -> Environment (add these):
+  ADMIN_EMAIL           your email
+  ADMIN_PASSWORD        a strong password (8+ characters)
+  SESSION_SECRET        any long random text (keep it the same forever)
+  SIGNUP_WITHOUT_EMAIL  true     (lets new users sign up even before email works)
+Then: Manual Deploy -> "Deploy latest commit". When the log says "Messege Api running on port ..." it worked.
+If the log shows red text, copy the last 15 lines and send them to me.
+
+IMPORTANT: Render's FREE plan erases accounts and WhatsApp links whenever the service restarts or sleeps
+(15 minutes without visitors) - Render's own docs say files are "lost every time the service redeploys, restarts,
+or spins down". The admin login always comes back (ADMIN_EMAIL/ADMIN_PASSWORD), but other users do not.
+Fine for testing; for real users use Option B (free) or a paid Render plan with a disk.
+
+-----------------------------------------------------------------
+PART 3 - OPTION B: FREE ALWAYS-ON SERVER (Oracle Cloud "Always Free") - keeps accounts safe
+-----------------------------------------------------------------
+Needs a card for identity verification (Oracle says verification holds are not real charges) and ~20 minutes.
+ 1. https://www.oracle.com/cloud/free/ -> Start for free. Pick the home region nearest you (India: Mumbai or
+    Hyderabad). It cannot be changed later.
+ 2. Console -> Compute -> Instances -> Create instance. Image: Canonical Ubuntu 22.04/24.04.
+    Shape: Ampere VM.Standard.A1.Flex, 1 OCPU, 6 GB. If "out of host capacity": try another availability domain,
+    retry later, or choose the AMD shape VM.Standard.E2.1.Micro (also Always Free).
+    Keep "Assign public IPv4" on. SSH keys: "Generate a key pair for me" and SAVE the private key (.key file).
+    Click Create, wait for RUNNING, copy the Public IP.
+ 3. OPEN THE PORTS: instance page -> Subnet link -> Default Security List -> Add Ingress Rules:
+    Source 0.0.0.0/0, TCP, Destination port 80 -> Add.  Do it again for port 443.
+ 4. Optional free HTTPS name: duckdns.org -> sign in -> add a name -> put your Oracle IP in "current ip" -> update.
+ 5. Upload the 3 files. On your Windows PC open PowerShell in the folder where you saved the files:
+        ssh -i C:\PATH\TO\ssh-key.key ubuntu@YOUR-IP "mkdir -p messege-api"
+        scp -i C:\PATH\TO\ssh-key.key server.js package.json oracle-setup.sh ubuntu@YOUR-IP:messege-api/
+        ssh -i C:\PATH\TO\ssh-key.key ubuntu@YOUR-IP
+    (type "yes" if asked about the fingerprint). Now on the server run:
+        sudo bash messege-api/oracle-setup.sh yourname.duckdns.org
+    (leave off the name if you skipped step 4). It asks for your admin email + password, installs everything and
+    prints your address.
+ 6. Test: open the address, sign in at /login, then sign up a second account in a private window.
+ Handy:  logs: sudo journalctl -u messege -f   |   restart: sudo systemctl restart messege
+         update: upload new server.js/package.json the same way and run the same install command again (keeps data)
+         backup: sudo tar czf ~/messege-backup.tgz /var/lib/messege /etc/messege.env
+
+-----------------------------------------------------------------
+EMAIL CODES
+-----------------------------------------------------------------
+With SIGNUP_WITHOUT_EMAIL=true, new users get in without a code (anyone can sign up with any address).
+For real emailed codes use Brevo (free): create an API key, add your sender address under Senders and click the
+verification link Brevo emails you (Brevo silently drops mail from unverified senders), then set
+BREVO_API_KEY and EMAIL_FROM="Messege Api <your-verified-address>" and remove SIGNUP_WITHOUT_EMAIL.
+Resend's free test sender (onboarding@resend.dev) can only email your own Resend address - that was the 403 error;
+to use Resend you must verify a domain you own.
+
+Note: the WhatsApp linking library (Baileys, unofficial) installs during "npm install". Use opted-in recipients and
+throttled batches to protect the linked numbers.
